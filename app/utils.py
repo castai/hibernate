@@ -39,6 +39,7 @@ def basic_retry(attempts, pause):
             stop=stop_after_attempt(attempts),
             before=before_log(logging, logging.INFO),
             retry=retry_if_exception(_is_retryable_error),
+            reraise=True,
         )(f)
         return f
 

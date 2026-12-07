@@ -105,7 +105,8 @@ metadata:
   namespace: castai-agent
 ```
 
-- run end2end tests with `cd app && poetry run python tests_e2e.py`
+- run unit tests with `cd app && poetry run python -m unittest test_utils -v`
+- run end2end tests with `cd app && poetry run python -c "import tests_e2e; tests_e2e.test_all()"`
 
 ## Live test and release
 ### should be automated, but this project will be sunset soon

@@ -90,6 +90,8 @@ def create_hibernation_node(cluster_id: str, castai_api_url: str, castai_api_tok
     add_node_result = ""
     new_node_body = {}
     new_node_body["instanceType"] = instance_type
+    new_node_body["configurationName"] = "default"
+    new_node_body["volume"] = {"size": 100}
 
     if k8s_taint:
         special_taint = [{

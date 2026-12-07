@@ -92,7 +92,20 @@ def add_special_toleration(client, deployment: str, toleration: str):
 def wait_for_kube_dns_on_node(client, node_name: str, attempts: int = 60, pause: int = 5):
     """Wait until CoreDNS is running and ready on the hibernation node."""
     for attempt in range(attempts):
-        pods = client.list_namespaced_pod(namespace="kube-system", label_selector="k8s-app=kube-dns")
+        try:
+            pods = client.list_namespaced_pod(
+                namespace="kube-system",
+                label_selector="k8s-app=kube-dns",
+                field_selector=f"spec.nodeName={node_name}",
+            )
+        except ApiException as err:
+            if attempt + 1 == attempts:
+                raise
+            logging.warning("Kubernetes API error while waiting for CoreDNS (%d/%d): %s",
+                            attempt + 1, attempts, err)
+            time.sleep(pause)
+            continue
+
         for pod in pods.items:
             container_statuses = pod.status.container_statuses or []
             if (pod.spec.node_name == node_name
@@ -289,7 +302,7 @@ def read_configMap(client, cm: str, ns: str):
         else:
             return None, None
     except ApiException as e:
-        if e.status == 404 or e.code == 404:
+        if e.status == 404:
             logging.info("read_configMap: ConfigMap not found, creating a new one.")
             # Define the new ConfigMap
             new_config_map = rawclient.V1ConfigMap(

@@ -21,7 +21,7 @@ def get_logging_level():
 logging.basicConfig(format="%(asctime)s %(message)s", level=get_logging_level(), handlers=[logging.StreamHandler()])
 logging.info("Starting hibernate")
 
-local_development = os.environ.get("LOCAL_DEVELOPMENT")
+local_development = os.environ.get("LOCAL_DEVELOPMENT", "").strip().lower() in {"1", "true", "yes"}
 
 if not local_development:
     # Run hibernate from container inside k8s
