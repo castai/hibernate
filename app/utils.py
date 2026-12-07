@@ -1,7 +1,7 @@
 import functools
 import logging
 import requests
-from tenacity import retry, wait_fixed, stop_after_attempt, before_log, retry_if_exception_type
+from tenacity import retry, wait_fixed, stop_after_attempt, before_log, retry_if_exception
 
 
 def step(f):
@@ -38,7 +38,8 @@ def basic_retry(attempts, pause):
             wait=wait_fixed(pause),
             stop=stop_after_attempt(attempts),
             before=before_log(logging, logging.INFO),
-            retry=retry_if_exception_type(_is_retryable_error),
+            retry=retry_if_exception(_is_retryable_error),
+            reraise=True,
         )(f)
         return f
 

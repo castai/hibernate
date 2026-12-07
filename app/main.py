@@ -1,8 +1,6 @@
 from cast_utils import *
 from k8s_utils import *
 from kubernetes import client, config
-from dotenv import load_dotenv
-from pathlib import Path
 import os
 import time
 import logging
@@ -23,8 +21,7 @@ def get_logging_level():
 logging.basicConfig(format="%(asctime)s %(message)s", level=get_logging_level(), handlers=[logging.StreamHandler()])
 logging.info("Starting hibernate")
 
-local_development = os.environ.get("LOCAL_DEVELOPMENT")
-# local_development = True
+local_development = os.environ.get("LOCAL_DEVELOPMENT", "").strip().lower() in {"1", "true", "yes"}
 
 if not local_development:
     # Run hibernate from container inside k8s
@@ -32,7 +29,6 @@ if not local_development:
 else:
     # Run hibernate from local IDE
     logging.info(f"local dev: {local_development}")
-    load_dotenv(dotenv_path=Path('../.env'))
     config.load_kube_config()
 
 k8s_v1 = client.CoreV1Api()
@@ -197,7 +193,7 @@ def handle_suspend(cloud):
         for deploy in deploys.items:
             logging.info(f'Additional {namespace} deployment {deploy.metadata.name} will be patched')
             add_special_toleration(client=k8s_v1_apps, deployment=deploy, toleration=castai_pause_toleration)
-    time.sleep(30)  # allow core dns and other critical pods to be scheduled on hibernation node
+    wait_for_kube_dns_on_node(k8s_v1, node_name)
 
     defer_job_node_deletion = False
 
