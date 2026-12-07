@@ -84,8 +84,17 @@ Override default "PROTECT_EVICTION_DISABLED" and set to "true" to prevent the re
 - connect to cluster (az|gcloud|aws) - or best way go to cluster page in cloud and click connect / switch kubectl contex
 
 ## Run code locally
-- copy cluster_id from console.cast.ai to .env file (example .env.example)
-- uncomment in main.py # local_development = True
+- authenticate with `castctl auth login` and onboard the cluster with `castctl cluster connect`
+- get the CAST AI cluster ID with `castctl cluster list`
+- set configuration through the process environment, not a `.env` file:
+
+```shell
+export API_KEY="<full-access-cast-ai-api-key>"
+export CLUSTER_ID="<cast-ai-cluster-id>"
+export LOCAL_DEVELOPMENT=1
+export ACTION=pause
+```
+
 - manually create configMap object
 
 ```yaml
@@ -96,7 +105,7 @@ metadata:
   namespace: castai-agent
 ```
 
-- run end2end tests
+- run end2end tests with `cd app && poetry run python tests_e2e.py`
 
 ## Live test and release
 ### should be automated, but this project will be sunset soon

@@ -1,5 +1,6 @@
 import logging
 import os
+import time
 from datetime import datetime
 from utils import basic_retry, parse_labels
 from kubernetes.client.rest import ApiException
@@ -86,6 +87,27 @@ def add_special_toleration(client, deployment: str, toleration: str):
             logging.info("Patch complete...")
     else:
         logging.info(f'SKIP Deployment {deployment_name} already has toleration')
+
+
+def wait_for_kube_dns_on_node(client, node_name: str, attempts: int = 60, pause: int = 5):
+    """Wait until CoreDNS is running and ready on the hibernation node."""
+    for attempt in range(attempts):
+        pods = client.list_namespaced_pod(namespace="kube-system", label_selector="k8s-app=kube-dns")
+        for pod in pods.items:
+            container_statuses = pod.status.container_statuses or []
+            if (pod.spec.node_name == node_name
+                    and pod.status.phase == "Running"
+                    and container_statuses
+                    and all(status.ready for status in container_statuses)):
+                logging.info("CoreDNS is ready on hibernation node %s", node_name)
+                return True
+
+        if attempt + 1 < attempts:
+            logging.info("Waiting for CoreDNS on hibernation node %s (%d/%d)",
+                         node_name, attempt + 1, attempts)
+            time.sleep(pause)
+
+    raise TimeoutError(f"CoreDNS did not become ready on hibernation node {node_name}")
 
 
 def check_hibernation_node_readiness(client, taint: str, node_name: str):
